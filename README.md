@@ -3,6 +3,7 @@
 > **Live demo: https://snowluo-glydways.github.io/TMS-VLM/**
 > 20 representative frames (baseline / MTP / JEV side by side) + latency charts for all 194 frames.
 > **V2X public-dataset demo: https://snowluo-glydways.github.io/TMS-VLM/v2x/** (2x-upscaled runs, 200 images, accuracy vs ground truth + latency).
+> **LoRA fine-tuning demo: https://snowluo-glydways.github.io/TMS-VLM/lora/** (vehicle + pedestrian, before / after LoRA, MTP and JEV+MTP with and without JEV training).
 > Demo frames in the repo: [`docs/frames/baseline/`](docs/frames/baseline/), [`docs/frames/mtp/`](docs/frames/mtp/), [`docs/frames/jev/`](docs/frames/jev/) (full-res 3840x2160) and `docs/thumbs/<method>/` (640x360); V2X annotated images: `docs/v2x/vis/<baseline|mtp|jev>_up2x/` (all 200 per run, 1664x1664).
 
 Pedestrian bounding-box detection on the TMS roadside camera log
@@ -83,3 +84,19 @@ Rebuild with `.venv/bin/python scripts/make_demo.py` (picks the frames determini
 
 See [v2x_pubilc_test/README.md](v2x_pubilc_test/README.md): the same three methods on 200 images of the
 Constellation roadside-camera dataset (accuracy: P/R/F1/AP for detection and 2D boxes; latency).
+
+## LoRA fine-tuning on the public V2X dataset
+
+See [v2x_pubilc_test/lora/README.md](v2x_pubilc_test/lora/README.md): LoRA (r=16, language model only) on the
+Constellation train split, 2 classes (vehicle / pedestrian), images upscaled 2x, tested on the same 200 val images.
+
+| Weights | Decoding | Latency (s) | mF1@0.5 | mAP50 | mAP50:95 | Ped recall@0.5 | Cls acc |
+|---|---|---|---|---|---|---|---|
+| Base | Plain | 3.61 | 0.563 | 0.442 | 0.198 | 0.206 | 98.1 % |
+| LoRA | Plain | 3.76 | 0.865 | 0.769 | 0.514 | 0.736 | 99.9 % |
+| LoRA | MTP | 1.99 | 0.868 | 0.773 | 0.518 | 0.736 | 99.9 % |
+| LoRA | JEV + MTP (not retrained) | **1.61** | 0.857 | 0.796 | 0.542 | 0.686 | 99.9 % |
+| LoRA-JEV | JEV + MTP (retrained) | 1.71 | **0.881** | **0.827** | **0.565** | **0.747** | 99.9 % |
+
+MTP needs no retraining (lossless under greedy decoding; acceptance 89.5 % -> 82.2 % after LoRA). JEV works without
+retraining but loses recall; adding box-only and region-check tasks to training recovers it and gives the best AP.

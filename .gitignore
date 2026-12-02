@@ -12,3 +12,7 @@ token.json
 # public dataset copies and renders (re-downloadable, large)
 v2x_pubilc_test/data/
 v2x_pubilc_test/vis/
+# LoRA fine-tuning: adapter weights (416 MB each, > GitHub file limit) and full annotated-image dumps;
+# train_log.jsonl / train_args.json are kept. Demo images live in docs/lora/img/.
+v2x_pubilc_test/lora/ckpt/*/*/
+v2x_pubilc_test/lora/vis/

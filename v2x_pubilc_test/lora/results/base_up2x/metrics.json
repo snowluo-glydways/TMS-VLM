@@ -1,0 +1,78 @@
+{
+  "run": "base_up2x",
+  "images": 200,
+  "cls_acc@IoU0.5": 0.9811,
+  "cls_matched@IoU0.5": 899,
+  "cls_recall_vehicle@IoU0.5": 1.0,
+  "cls_precision_vehicle@IoU0.5": 0.9759,
+  "cls_recall_pedestrian@IoU0.5": 0.9194,
+  "cls_precision_pedestrian@IoU0.5": 1.0,
+  "confusion@IoU0.5": {
+    "vehicle": {
+      "vehicle": 688,
+      "pedestrian": 0,
+      "other": 0
+    },
+    "pedestrian": {
+      "vehicle": 17,
+      "pedestrian": 194,
+      "other": 0
+    }
+  },
+  "cls_acc@IoU0.3": 0.9788,
+  "cls_matched@IoU0.3": 1272,
+  "cls_recall_vehicle@IoU0.3": 1.0,
+  "cls_precision_vehicle@IoU0.3": 0.9633,
+  "cls_recall_pedestrian@IoU0.3": 0.9521,
+  "cls_precision_pedestrian@IoU0.3": 1.0,
+  "confusion@IoU0.3": {
+    "vehicle": {
+      "vehicle": 708,
+      "pedestrian": 0,
+      "other": 0
+    },
+    "pedestrian": {
+      "vehicle": 27,
+      "pedestrian": 537,
+      "other": 0
+    }
+  },
+  "vehicle_gt": 797,
+  "vehicle_pred": 763,
+  "vehicle_P@IoU0.3": 0.9279,
+  "vehicle_R@IoU0.3": 0.8883,
+  "vehicle_F1@IoU0.3": 0.9077,
+  "vehicle_AP@IoU0.3": 0.8383,
+  "vehicle_meanIoU_TP@IoU0.3": 0.7471,
+  "vehicle_P@IoU0.5": 0.9017,
+  "vehicle_R@IoU0.5": 0.8632,
+  "vehicle_F1@IoU0.5": 0.8821,
+  "vehicle_AP@IoU0.5": 0.7953,
+  "vehicle_meanIoU_TP@IoU0.5": 0.7562,
+  "vehicle_AP75": 0.305,
+  "vehicle_AP50:95": 0.3831,
+  "pedestrian_gt": 942,
+  "pedestrian_pred": 655,
+  "pedestrian_P@IoU0.3": 0.8198,
+  "pedestrian_R@IoU0.3": 0.5701,
+  "pedestrian_F1@IoU0.3": 0.6725,
+  "pedestrian_AP@IoU0.3": 0.4737,
+  "pedestrian_meanIoU_TP@IoU0.3": 0.4732,
+  "pedestrian_P@IoU0.5": 0.2962,
+  "pedestrian_R@IoU0.5": 0.2059,
+  "pedestrian_F1@IoU0.5": 0.243,
+  "pedestrian_AP@IoU0.5": 0.088,
+  "pedestrian_meanIoU_TP@IoU0.5": 0.572,
+  "pedestrian_AP75": 0.0001,
+  "pedestrian_AP50:95": 0.0129,
+  "mF1@IoU0.5": 0.5625,
+  "mAP@IoU0.5": 0.4416,
+  "mAP50:95": 0.198,
+  "mF1@IoU0.3": 0.7901,
+  "mAP@IoU0.3": 0.656,
+  "latency_mean_s": 3.612,
+  "latency_p90_s": 5.682,
+  "output_tokens_mean": 252.2,
+  "other_label_preds": 0,
+  "imgs_with_parse_fail": 0
+}

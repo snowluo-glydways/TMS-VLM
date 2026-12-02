@@ -1,0 +1,80 @@
+{
+  "run": "lorajev_mtp_up2x (score>=0.5)",
+  "images": 200,
+  "cls_acc@IoU0.5": 0.9986,
+  "cls_matched@IoU0.5": 1464,
+  "cls_recall_vehicle@IoU0.5": 1.0,
+  "cls_precision_vehicle@IoU0.5": 0.9974,
+  "cls_recall_pedestrian@IoU0.5": 0.9972,
+  "cls_precision_pedestrian@IoU0.5": 1.0,
+  "confusion@IoU0.5": {
+    "vehicle": {
+      "vehicle": 757,
+      "pedestrian": 0,
+      "other": 0
+    },
+    "pedestrian": {
+      "vehicle": 2,
+      "pedestrian": 705,
+      "other": 0
+    }
+  },
+  "cls_acc@IoU0.3": 0.9987,
+  "cls_matched@IoU0.3": 1492,
+  "cls_recall_vehicle@IoU0.3": 1.0,
+  "cls_precision_vehicle@IoU0.3": 0.9974,
+  "cls_recall_pedestrian@IoU0.3": 0.9973,
+  "cls_precision_pedestrian@IoU0.3": 1.0,
+  "confusion@IoU0.3": {
+    "vehicle": {
+      "vehicle": 763,
+      "pedestrian": 0,
+      "other": 0
+    },
+    "pedestrian": {
+      "vehicle": 2,
+      "pedestrian": 727,
+      "other": 0
+    }
+  },
+  "vehicle_gt": 797,
+  "vehicle_pred": 777,
+  "vehicle_P@IoU0.3": 0.982,
+  "vehicle_R@IoU0.3": 0.9573,
+  "vehicle_F1@IoU0.3": 0.9695,
+  "vehicle_AP@IoU0.3": 0.9517,
+  "vehicle_meanIoU_TP@IoU0.3": 0.8847,
+  "vehicle_P@IoU0.5": 0.9743,
+  "vehicle_R@IoU0.5": 0.9498,
+  "vehicle_F1@IoU0.5": 0.9619,
+  "vehicle_AP@IoU0.5": 0.9394,
+  "vehicle_meanIoU_TP@IoU0.5": 0.8882,
+  "vehicle_AP75": 0.8244,
+  "vehicle_AP50:95": 0.7063,
+  "pedestrian_gt": 942,
+  "pedestrian_pred": 805,
+  "pedestrian_P@IoU0.3": 0.9031,
+  "pedestrian_R@IoU0.3": 0.7718,
+  "pedestrian_F1@IoU0.3": 0.8323,
+  "pedestrian_AP@IoU0.3": 0.7107,
+  "pedestrian_meanIoU_TP@IoU0.3": 0.794,
+  "pedestrian_P@IoU0.5": 0.8758,
+  "pedestrian_R@IoU0.5": 0.7484,
+  "pedestrian_F1@IoU0.5": 0.8071,
+  "pedestrian_AP@IoU0.5": 0.6662,
+  "pedestrian_meanIoU_TP@IoU0.5": 0.8051,
+  "pedestrian_AP75": 0.3708,
+  "pedestrian_AP50:95": 0.3637,
+  "mF1@IoU0.5": 0.8845,
+  "mAP@IoU0.5": 0.8028,
+  "mAP50:95": 0.535,
+  "mF1@IoU0.3": 0.9009,
+  "mAP@IoU0.3": 0.8312,
+  "latency_mean_s": 1.905,
+  "latency_p90_s": 2.797,
+  "output_tokens_mean": 259.1,
+  "other_label_preds": 0,
+  "imgs_with_parse_fail": 0,
+  "mtp_acceptance_rate": 0.8286,
+  "mtp_mean_acceptance_length": 3.486
+}

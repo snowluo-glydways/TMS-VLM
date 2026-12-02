@@ -1,0 +1,14 @@
+{
+ "n_train": 3200,
+ "epochs": 1.0,
+ "lr": 0.0001,
+ "rank": 16,
+ "alpha": 32,
+ "grad_accum": 4,
+ "seed": 0,
+ "out": "ckpt/r16",
+ "max_steps": 0,
+ "n_images": 3200,
+ "steps": 200,
+ "world": 4
+}

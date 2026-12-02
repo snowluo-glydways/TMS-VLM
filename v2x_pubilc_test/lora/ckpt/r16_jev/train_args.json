@@ -1,0 +1,20 @@
+{
+ "n_train": 4000,
+ "epochs": 1.0,
+ "lr": 0.0001,
+ "rank": 16,
+ "alpha": 32,
+ "grad_accum": 4,
+ "seed": 0,
+ "out": "ckpt/r16_jev",
+ "max_steps": 0,
+ "mix": "json:0.4,jev:0.4,verify:0.2",
+ "n_images": 4000,
+ "steps": 250,
+ "world": 4,
+ "task_counts": {
+  "json": 1600,
+  "jev": 1600,
+  "verify": 800
+ }
+}

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Constellation LoRA 2x</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* Layout: single reading column (~1100px) — summary tiles, chart, English tables with Chinese notes, then a click-to-enlarge image gallery */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #1b1e23; --muted: #5d6470; --line: #dfe2e7;
+  --base: #a3a8b0; --lora: #257de0; --up: #0a7d2c; --chip: #eef1f5;
+  --veh: #e08a00; --ped: #12a32e; --miss: #d93030;
+  --f-text: "IBM Plex Sans", "Noto Sans SC", system-ui, sans-serif;
+  --f-zh: "Noto Sans SC", "IBM Plex Sans", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1114; --surface: #181b20; --fg: #e8eaee; --muted: #9aa1ad; --line: #2c3038;
+  --base: #5d626b; --lora: #338ced; --up: #3ecf62; --chip: #232730;
+  --veh: #f0a020; --ped: #2fc24a; --miss: #ef5555; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1114; --surface: #181b20; --fg: #e8eaee; --muted: #9aa1ad; --line: #2c3038;
+  --base: #5d626b; --lora: #338ced; --up: #3ecf62; --chip: #232730;
+  --veh: #f0a020; --ped: #2fc24a; --miss: #ef5555; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-text); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px }
+.wrap { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; font-weight: 600; text-wrap: balance }
+h2 { font-size: 21px; margin: 0 0 6px; font-weight: 600; text-wrap: balance }
+h3 { font-size: 16px; margin: 18px 0 8px; font-weight: 600 }
+p { margin: 0 0 10px; max-width: 75ch }
+.zh { font-family: var(--f-zh) }
+.muted { color: var(--muted) }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
+.setup { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
+.chip { background: var(--chip); border-radius: 6px; padding: 3px 10px; font-size: 13px; font-family: var(--f-mono) }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+.tile .k { font-size: 13px; color: var(--muted) }
+.tile .v { font-family: var(--f-mono); font-size: 22px; font-variant-numeric: tabular-nums; white-space: nowrap }
+.tile .v .from { color: var(--muted); font-size: 16px }
+.tile .d { font-family: var(--f-mono); font-size: 13px; color: var(--up) }
+.tile .d.flat { color: var(--muted) }
+@media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+/* chart */
+.chart { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 12px; position: relative }
+.legend { display: flex; gap: 18px; font-size: 13px; margin-bottom: 12px; flex-wrap: wrap }
+.legend span { display: inline-flex; align-items: center; gap: 6px }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block }
+.rows { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr); row-gap: 14px; column-gap: 14px; align-items: center }
+.rlabel { font-size: 13px; text-align: right; line-height: 1.3 }
+.rlabel small { display: block; color: var(--muted); font-size: 11.5px }
+.pair { display: flex; flex-direction: column; gap: 3px; min-width: 0 }
+.bar { height: 14px; border-radius: 0 4px 4px 0; position: relative; min-width: 2px; cursor: default }
+.bar.b { background: var(--base) } .bar.l { background: var(--lora) }
+.bar span { position: absolute; left: calc(100% + 6px); top: -2px; font-family: var(--f-mono); font-size: 12px; color: var(--fg); white-space: nowrap; font-variant-numeric: tabular-nums }
+.axis { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr); column-gap: 14px; margin-top: 8px }
+.ticks { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: 11px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 3px; padding-right: 48px }
+.tip { position: absolute; pointer-events: none; background: var(--fg); color: var(--bg); font-size: 12.5px; padding: 6px 9px; border-radius: 6px; font-family: var(--f-mono); white-space: nowrap; z-index: 5 }
+@media (max-width: 560px) { .rows, .axis { grid-template-columns: 96px minmax(0, 1fr) } .rlabel { font-size: 12px } }
+/* tables */
+.tbl { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums }
+th, td { padding: 8px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line) }
+th { font-weight: 600; font-size: 12.5px; color: var(--muted); background: var(--chip) }
+th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left }
+tr:last-child td { border-bottom: 0 }
+td.best { font-weight: 600 }
+tr.lora td:first-child::before, tr.base td:first-child::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: 0 }
+tr.lora td:first-child::before { background: var(--lora) } tr.base td:first-child::before { background: var(--base) }
+td.grp { font-weight: 600 }
+.note { font-size: 14px; margin-top: 12px; display: flex; flex-direction: column; gap: 6px }
+.note p { margin: 0 }
+.conf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px }
+@media (max-width: 640px) { .conf { grid-template-columns: minmax(0, 1fr) } }
+.callout { border-left: 3px solid var(--lora); padding: 8px 14px; background: var(--surface); border-radius: 0 8px 8px 0; font-size: 14px }
+/* gallery */
+.key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; margin: 8px 0 14px }
+.key span { display: inline-flex; align-items: center; gap: 6px }
+.box { width: 16px; height: 11px; display: inline-block; border: 2px solid }
+.gallery { display: flex; flex-direction: column; gap: 26px }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden }
+figure button { all: unset; display: block; cursor: zoom-in; width: 100% }
+figure button:focus-visible { outline: 3px solid var(--lora); outline-offset: -3px }
+figure img { display: block; width: 100%; height: auto }
+.lr { display: grid; grid-template-columns: 1fr 1fr; font-family: var(--f-mono); font-size: 12px; color: var(--muted); padding: 6px 14px 0 }
+figcaption { padding: 8px 14px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 4px }
+figcaption .stats { font-family: var(--f-mono); font-size: 12.5px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap }
+.stats b { color: var(--fg); font-weight: 500 }
+dialog { border: 0; padding: 0; max-width: 96vw; max-height: 94vh; background: transparent }
+dialog::backdrop { background: rgba(0,0,0,.82) }
+dialog img { max-width: 96vw; max-height: 90vh; display: block }
+dialog .close { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.6); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; font: 13px var(--f-text); cursor: pointer }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px }
+footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all }
+@media (prefers-reduced-motion: no-preference) { .bar { transition: filter .15s } .bar:hover { filter: brightness(1.12) } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Qwen3.8-27B · LoRA · Constellation V2X · images upscaled 2x</div>
+  <h1>LoRA 微调前后对比：车辆 / 行人检测</h1>
+  <p class="zh muted">Same prompt, same 200 val images (disjoint from training), same vLLM server. LoRA weights merged into the base model, so serving cost is unchanged.</p>
+  <div class="setup">
+    <span class="chip">train: 3,200 imgs · 1 epoch · 200 steps</span>
+    <span class="chip">LoRA r=16 α=32 · LM only</span>
+    <span class="chip">4× A100-80GB · ~60 min</span>
+    <span class="chip">test: 200 imgs · 797 vehicles · 942 pedestrians</span>
+  </div>
+</header>
+
+<section aria-label="Summary">
+  <div class="tiles">
+    <div class="tile"><div class="k">mAP50 (2 classes)</div><div class="v"><span class="from">0.442 →</span> 0.769</div><div class="d">+0.327</div></div>
+    <div class="tile"><div class="k">Classification acc @IoU0.5</div><div class="v"><span class="from">98.1% →</span> 99.9%</div><div class="d">ped→veh errors 17 → 1</div></div>
+    <div class="tile"><div class="k">Pedestrian recall @IoU0.3</div><div class="v"><span class="from">0.570 →</span> 0.762</div><div class="d">missed GT 494 → 266</div></div>
+    <div class="tile"><div class="k">Latency mean</div><div class="v"><span class="from">3.61 →</span> 3.76 s</div><div class="d flat">+14 output tokens</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Key metrics, before vs after</h2>
+  <p class="zh muted">All values on a 0–1 scale. Hover a bar for the exact number.</p>
+  <div class="chart" id="chart">
+    <div class="legend"><span><i class="sw" style="background:var(--base)"></i>Base (before)</span><span><i class="sw" style="background:var(--lora)"></i>LoRA (after)</span></div>
+    <div class="rows" id="rows"></div>
+    <div class="axis"><div></div><div class="ticks"><span>0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1.0</span></div></div>
+    <div class="tip" id="tip" hidden></div>
+  </div>
+</section>
+
+<section>
+  <h2>1. Classification accuracy</h2>
+  <p class="zh muted">Boxes are matched to GT ignoring class first, then the predicted label is compared with the GT label.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th></th><th>Matched @IoU0.5</th><th>Accuracy @IoU0.5</th><th>Vehicle recall</th><th>Pedestrian recall</th><th>Matched @IoU0.3</th><th>Accuracy @IoU0.3</th></tr></thead>
+    <tbody>
+      <tr class="base"><td>Base</td><td></td><td>899</td><td>98.1%</td><td>100%</td><td>91.9%</td><td>1,272</td><td>97.9%</td></tr>
+      <tr class="lora"><td>LoRA</td><td></td><td class="best">1,444</td><td class="best">99.9%</td><td>100%</td><td class="best">99.9%</td><td class="best">1,476</td><td class="best">99.8%</td></tr>
+    </tbody>
+  </table></div>
+  <div class="conf">
+    <div class="tbl"><table>
+      <thead><tr><th>Base @IoU0.5</th><th>GT ↓ / Pred →</th><th>vehicle</th><th>pedestrian</th></tr></thead>
+      <tbody><tr><td class="grp">GT vehicle</td><td></td><td>688</td><td>0</td></tr><tr><td class="grp">GT pedestrian</td><td></td><td>17</td><td>194</td></tr></tbody>
+    </table></div>
+    <div class="tbl"><table>
+      <thead><tr><th>LoRA @IoU0.5</th><th>GT ↓ / Pred →</th><th>vehicle</th><th>pedestrian</th></tr></thead>
+      <tbody><tr><td class="grp">GT vehicle</td><td></td><td>750</td><td>0</td></tr><tr><td class="grp">GT pedestrian</td><td></td><td>1</td><td>693</td></tr></tbody>
+    </table></div>
+  </div>
+  <div class="note zh">
+    <p>Base 只要框对上，分类就已经很准（98.1%），错误几乎都是把行人认成车辆（17 个）；微调后只剩 1 个。</p>
+    <p>更大的变化是能对上 GT 的框数从 899 增加到 1,444。主要收益在于找到物体、框得准，分类本身原本就不是瓶颈。</p>
+  </div>
+</section>
+
+<section>
+  <h2>2. Bounding-box metrics</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th>Class</th><th>P@0.5</th><th>R@0.5</th><th>F1@0.5</th><th>AP50</th><th>AP75</th><th>AP50:95</th><th>Mean IoU (TP)</th><th>F1@0.3</th><th>AP@0.3</th></tr></thead>
+    <tbody>
+      <tr class="base"><td>Base</td><td>Vehicle</td><td>0.902</td><td>0.863</td><td>0.882</td><td>0.795</td><td>0.305</td><td>0.383</td><td>0.756</td><td>0.908</td><td>0.838</td></tr>
+      <tr class="lora"><td>LoRA</td><td>Vehicle</td><td class="best">0.974</td><td class="best">0.941</td><td class="best">0.957</td><td class="best">0.931</td><td class="best">0.816</td><td class="best">0.697</td><td class="best">0.887</td><td class="best">0.964</td><td class="best">0.941</td></tr>
+      <tr class="base"><td>Base</td><td>Pedestrian</td><td>0.296</td><td>0.206</td><td>0.243</td><td>0.088</td><td>0.000</td><td>0.013</td><td>0.572</td><td>0.673</td><td>0.474</td></tr>
+      <tr class="lora"><td>LoRA</td><td>Pedestrian</td><td class="best">0.813</td><td class="best">0.736</td><td class="best">0.773</td><td class="best">0.607</td><td class="best">0.331</td><td class="best">0.330</td><td class="best">0.804</td><td class="best">0.800</td><td class="best">0.649</td></tr>
+      <tr class="base"><td>Base</td><td>Mean (2)</td><td></td><td></td><td>0.563</td><td>0.442</td><td></td><td>0.198</td><td></td><td>0.790</td><td>0.656</td></tr>
+      <tr class="lora"><td>LoRA</td><td>Mean (2)</td><td></td><td></td><td class="best">0.865</td><td class="best">0.769</td><td></td><td class="best">0.514</td><td></td><td class="best">0.882</td><td class="best">0.795</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note zh">
+    <p><b>车辆：</b>AP50 从 0.795 升到 0.931，AP75 从 0.305 升到 0.816，平均 IoU 从 0.756 升到 0.887，框的位置和大小明显更准。</p>
+    <p><b>行人：</b>IoU0.5 下 F1 从 0.243 升到 0.773，AP50 从 0.088 升到 0.607，但这部分提升要拆开看（见下）。</p>
+  </div>
+  <div class="callout zh" style="margin-top:12px">
+    <p style="margin:0 0 6px"><b>行人 IoU0.5 的提升有很大一部分来自学会了数据集的画框习惯。</b> Constellation 把行人标成接近正方形的框，宽度约为人体的 2 倍。预测框宽度 / GT 宽度的中位数：Base 0.51，LoRA 0.98（高度两者都约为 1）。</p>
+    <p style="margin:0">排除画框习惯的影响，用对框宽不敏感的 IoU0.3 看：F1 从 0.673 升到 0.800，召回从 0.570 升到 0.762，小行人的漏检确实减少了。如果你们自己的标注是贴身框，IoU0.5 的提升幅度不能照搬，需要用自己的数据重新微调和评测。</p>
+  </div>
+</section>
+
+<section>
+  <h2>3. Latency</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th></th><th>Latency mean (s)</th><th>Latency p90 (s)</th><th>Output tokens</th></tr></thead>
+    <tbody>
+      <tr class="base"><td>Base</td><td></td><td>3.61</td><td>5.68</td><td>252</td></tr>
+      <tr class="lora"><td>LoRA</td><td></td><td>3.76</td><td>5.73</td><td>266</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note zh"><p>4× A100、TP=4、普通 vLLM（未开 MTP），每次只处理一张图。延迟基本不变，多出的 0.15 s 是因为找到的框更多，平均每张多输出约 14 个 token。</p></div>
+</section>
+
+<section>
+  <h2>3b. Acceleration without retraining: MTP and JEV-style + MTP</h2>
+  <p class="zh muted">Same 200 images, same weights. MTP = speculative decoding with the model's built-in MTP head (3 draft tokens). JEV = box-only output, then a parallel 1-token check per box: vehicle / pedestrian / none.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Weights</th><th>Decoding</th><th>Latency mean (s)</th><th>p90 (s)</th><th>Speed-up</th><th>Out tokens</th><th>MTP accept rate</th><th>Accepted len</th><th>mF1@0.5</th><th>mAP50</th><th>mAP50:95</th><th>Ped R@0.5</th><th>Ped P@0.5</th><th>Cls acc</th></tr></thead>
+    <tbody>
+      <tr class="base"><td>Base</td><td>Plain</td><td>3.61</td><td>5.68</td><td>1.00×</td><td>252</td><td></td><td></td><td>0.563</td><td>0.442</td><td>0.198</td><td>0.206</td><td>0.296</td><td>98.1%</td></tr>
+      <tr class="base"><td>Base</td><td>MTP</td><td>1.82</td><td>2.71</td><td>1.99×</td><td>250</td><td>89.5%</td><td>3.68</td><td>0.562</td><td>0.442</td><td>0.199</td><td>0.203</td><td>0.296</td><td>98.1%</td></tr>
+      <tr class="base"><td>Base</td><td>JEV + MTP</td><td>1.51</td><td>2.26</td><td>2.39×</td><td>131</td><td>76.5%</td><td>3.29</td><td>0.570</td><td>0.463</td><td>0.201</td><td>0.210</td><td>0.317</td><td>98.6%</td></tr>
+      <tr class="lora"><td>LoRA</td><td>Plain</td><td>3.76</td><td>5.73</td><td>1.00×</td><td>266</td><td></td><td></td><td>0.865</td><td>0.769</td><td>0.514</td><td class="best">0.736</td><td>0.813</td><td>99.9%</td></tr>
+      <tr class="lora"><td>LoRA</td><td>MTP</td><td>1.99</td><td>2.86</td><td>1.89×</td><td>266</td><td>82.2%</td><td>3.47</td><td class="best">0.868</td><td>0.773</td><td>0.518</td><td class="best">0.736</td><td>0.818</td><td>99.9%</td></tr>
+      <tr class="lora"><td>LoRA</td><td>JEV + MTP</td><td class="best">1.61</td><td class="best">2.29</td><td class="best">2.34×</td><td>145</td><td>70.0%</td><td>3.10</td><td>0.857</td><td class="best">0.796</td><td class="best">0.542</td><td>0.686</td><td class="best">0.872</td><td>99.9%</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note zh">
+    <p><b>MTP 不用重训。</b>准确率与普通解码一致，差异在 ±0.005 以内，来自数值误差；延迟从 3.76 s 降到 1.99 s（1.89×）。LoRA 后 MTP 接受率从 89.5% 降到 82.2%，速度大约少了 5%。为这 5% 单独训练 MTP 头不划算。</p>
+    <p><b>JEV + MTP 不重训也能用，但有代价。</b>延迟最低（1.61 s，2.34×），验证分数让排序更好（mAP50 0.769 → 0.796，mAP50:95 0.514 → 0.542），精度更高（0.813 → 0.872），分类准确度仍为 99.9%。代价是召回下降：行人 0.736 → 0.686，车辆 0.941 → 0.924，因为 LoRA 没学过"只输出框"的格式，少输出了约 12% 的框。</p>
+    <p><b>如果要用 JEV：</b>建议把"只输出框"和三选一验证问答加进训练数据重训（约 1 小时），预计可以把召回补回来，同时保留 2.3× 的速度。</p>
+  </div>
+</section>
+
+<section>
+  <h2>3c. JEV retrained vs not retrained</h2>
+  <p class="zh muted">New LoRA ("LoRA-JEV"), trained from the base model on 4,000 train images split into three tasks: JSON with labels (1,600), box-only output (1,600), and 3-way region check (800 images × 8 questions; 5 GT regions + 3 background regions answered "none"). Same rank, learning rate and schedule as the first LoRA (250 steps, ~75 min). All rows run on the MTP server.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Weights</th><th>Decoding</th><th>Latency mean (s)</th><th>p90 (s)</th><th>Speed-up vs LoRA plain</th><th>Out tokens</th><th>mF1@0.5</th><th>mAP50</th><th>mAP50:95</th><th>Ped R@0.5</th><th>Ped P@0.5</th><th>Ped F1@0.5</th><th>Ped AP50</th><th>Veh F1@0.5</th><th>Veh AP75</th><th>Cls acc</th></tr></thead>
+    <tbody>
+      <tr class="base"><td>LoRA</td><td>Plain (reference)</td><td>3.76</td><td>5.73</td><td>1.00×</td><td>266</td><td>0.865</td><td>0.769</td><td>0.514</td><td>0.736</td><td>0.813</td><td>0.773</td><td>0.607</td><td>0.957</td><td>0.816</td><td>99.9%</td></tr>
+      <tr class="base"><td>LoRA</td><td>JEV + MTP (not retrained)</td><td class="best">1.61</td><td class="best">2.29</td><td class="best">2.34×</td><td>145</td><td>0.857</td><td>0.796</td><td>0.542</td><td>0.686</td><td>0.872</td><td>0.768</td><td>0.674</td><td>0.947</td><td>0.821</td><td>99.9%</td></tr>
+      <tr class="lora"><td>LoRA-JEV</td><td>JEV + MTP (retrained)</td><td>1.71</td><td>2.48</td><td>2.20×</td><td>153</td><td>0.881</td><td class="best">0.827</td><td class="best">0.565</td><td>0.747</td><td>0.867</td><td>0.803</td><td class="best">0.717</td><td>0.960</td><td class="best">0.847</td><td>99.9%</td></tr>
+      <tr class="lora"><td>LoRA-JEV</td><td>JSON + MTP</td><td>1.91</td><td>2.80</td><td>1.97×</td><td>259</td><td class="best">0.885</td><td>0.803</td><td>0.535</td><td class="best">0.748</td><td class="best">0.876</td><td class="best">0.807</td><td>0.666</td><td class="best">0.962</td><td>0.824</td><td>99.9%</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note zh">
+    <p><b>重训把召回补回来了。</b>行人召回从 0.686 回到 0.747，比原来 LoRA 普通解码的 0.736 还高，精度保持在 0.867。200 张图里，69 张重训后对上的框更多，14 张更少。</p>
+    <p><b>指标是所有版本里最好的：</b>mAP50 0.827，mAP50:95 0.565，行人 AP50 0.717，车辆 AP75 0.847。延迟 1.71 s，比原 LoRA 普通解码快 2.20×，比不训的 JEV 慢 0.1 s，因为找到的框更多，输出 token 和验证请求也更多。</p>
+    <p><b>同一个模型的 JSON 格式也没变差。</b>反而更好：mF1@0.5 从 0.868 升到 0.885，MTP 接受率 82.9%，和原 LoRA 的 82.2% 相当。部署时一个模型可以同时用两种解码方式。</p>
+    <p><b>局限：</b>重训后验证分数全部高于 0.5，"none" 从来没赢过，所以按分数过滤不会删掉任何框。分数只在排序（AP）上起作用。训练用的负样本是随机背景框，太容易；想让验证步骤真正过滤误检，需要拿模型自己的误检框做难负样本。</p>
+  </div>
+</section>
+
+<section>
+  <h2>4. Where the fine-tuned model still misses</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Model</th><th></th><th>Missed GT (IoU&lt;0.3)</th><th>Missed pedestrians</th><th>Missed vehicles</th><th>Missed peds at image border</th><th>Missed-ped median width</th></tr></thead>
+    <tbody>
+      <tr class="base"><td>Base</td><td></td><td>494</td><td>405</td><td>89</td><td>91</td><td>34 px</td></tr>
+      <tr class="lora"><td>LoRA</td><td></td><td class="best">266</td><td class="best">224</td><td class="best">42</td><td class="best">70</td><td>29 px</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note zh">
+    <p>漏检数几乎减半（494 → 266）。LoRA 剩下的漏检主要有四类：</p>
+    <p>① 人行横道上挤在一起、互相遮挡的一群人；② 被图片边缘截断的车和人（224 个漏检行人中有 70 个在边缘）；③ 阴影里、路灯杆旁的小目标（漏检行人宽度中位数 29 px，全体行人是 33 px，按 832 px 原图计）；④ 少数 GT 框在图上几乎看不到人，可能是标注噪声。</p>
+  </div>
+</section>
+
+<section>
+  <h2>Visual comparison</h2>
+  <p class="zh muted">Each image: left = Base, right = LoRA. Click an image to enlarge.</p>
+  <div class="key">
+    <span><i class="box" style="border-color:var(--ped)"></i>pedestrian prediction</span>
+    <span><i class="box" style="border-color:var(--veh)"></i>vehicle prediction</span>
+    <span><i class="box" style="border-color:#22d3ee;border-width:1px"></i>GT, found</span>
+    <span><i class="box" style="border-color:var(--miss);border-width:3px"></i>GT, missed (IoU&lt;0.3)</span>
+  </div>
+  <h3>Biggest improvements</h3>
+  <div class="gallery" id="g-gain"></div>
+  <h3>Most missed objects (after fine-tuning)</h3>
+  <div class="gallery" id="g-miss"></div>
+  <h3>JEV + MTP: not retrained (left) vs retrained (right)</h3>
+  <div class="gallery" id="g-jev"></div>
+</section>
+
+<footer>
+  <p>AP 用的置信分：每个框对应输出 token 的平均概率，前后两个模型规则相同。P / R / F1 和分类准确度不依赖这个分数。数据集：Constellation（CC BY-NC-SA 3.0），pre-transformation 视角，官方 train / val 划分。</p>
+  <p>Code &amp; full metrics: <a href="https://github.com/snowluo-glydways/TMS-VLM/tree/main/v2x_pubilc_test/lora"><code>v2x_pubilc_test/lora/</code></a> (results/comparison.md). Other demos: <a href="../">TMS camera</a> · <a href="../v2x/">V2X zero-shot</a></p>
+</footer>
+</div>
+
+<dialog id="dlg"><button class="close" id="dlg-close" type="button">Close</button><img id="dlg-img" alt=""></dialog>
+
+<script>
+const METRICS = [
+  ["mAP50", "2 classes", 0.442, 0.769],
+  ["mAP50:95", "2 classes", 0.198, 0.514],
+  ["Vehicle AP50", "", 0.795, 0.931],
+  ["Vehicle AP75", "", 0.305, 0.816],
+  ["Pedestrian F1", "IoU 0.5", 0.243, 0.773],
+  ["Pedestrian AP50", "", 0.088, 0.607],
+  ["Pedestrian F1", "IoU 0.3 (convention-robust)", 0.673, 0.800],
+  ["Pedestrian recall", "IoU 0.3", 0.570, 0.762],
+  ["Classification acc", "IoU 0.5", 0.981, 0.999],
+];
+const rows = document.getElementById("rows"), tip = document.getElementById("tip"), chart = document.getElementById("chart");
+for (const [name, sub, b, l] of METRICS) {
+  const lab = document.createElement("div"); lab.className = "rlabel";
+  lab.innerHTML = `${name}${sub ? `<small>${sub}</small>` : ""}`;
+  const pair = document.createElement("div"); pair.className = "pair";
+  for (const [cls, v, who] of [["b", b, "Base"], ["l", l, "LoRA"]]) {
+    const bar = document.createElement("div"); bar.className = "bar " + cls;
+    bar.style.width = `calc((100% - 48px) * ${v})`;
+    bar.innerHTML = `<span>${v.toFixed(3)}</span>`;
+    bar.addEventListener("mousemove", e => {
+      const r = chart.getBoundingClientRect();
+      tip.textContent = `${name}${sub ? " · " + sub : ""} · ${who}: ${v.toFixed(3)}  (Δ ${(l - b >= 0 ? "+" : "")}${(l - b).toFixed(3)})`;
+      tip.hidden = false;
+      const x = Math.min(e.clientX - r.left + 12, r.width - tip.offsetWidth - 8);
+      tip.style.left = Math.max(8, x) + "px"; tip.style.top = (e.clientY - r.top - 34) + "px";
+    });
+    bar.addEventListener("mouseleave", () => { tip.hidden = true; });
+    pair.appendChild(bar);
+  }
+  rows.append(lab, pair);
+}
+
+const IMGS = {
+  gain: [
+    ["gain_Mar30_0000139.jpg", 21, [5, 17], [7, 2], "Base 的行人框是贴身的细长条，位置对但 IoU 不到 0.5；LoRA 改成和 GT 一样的近方形框。右上角人行道和画面最下方的人，Base 漏检，LoRA 找到了。"],
+    ["gain_Mar30_0000019.jpg", 21, [6, 18], [5, 3], "同一路口的另一帧，行人很多。IoU0.5 下对上的框从 6 个增加到 18 个，主要来自行人框形状的改变。"],
+    ["gain_Mar4_0000191.jpg", 16, [3, 14], [1, 2], "Base 的大巴框只框住车身中间一段，LoRA 把整辆车框进去了。右下角一组人和最右边推车的人，LoRA 的框与 GT 几乎重合。"],
+  ],
+  miss: [
+    ["miss_Mar30_0000070.jpg", 18, [3, 10], [12, 8], "LoRA 剩下的漏检：人行横道阴影里挤在一起的一群人、右边被截断的人、左上角树荫里的人；底部被截断的卡车画了框，但 IoU 不到 0.3。"],
+    ["miss_Mar4_0000338.jpg", 13, [2, 8], [9, 5], "左边被截断的出租车、横道上的深色行人、右下角两辆在画面边缘重叠的车（LoRA 合成了一个框）。右上角红框处几乎看不到人，可能是标注噪声。"],
+    ["miss_Mar3_0000079.jpg", 16, [6, 12], [8, 4], "左上角路灯杆旁的人、左边缘被截断的车、右边缘的人；底部中间的红框处几乎看不到物体。"],
+    ["miss_Mar29_0000037.jpg", 20, [7, 16], [7, 4], "目标多的场景：IoU0.5 下对上的框从 7 个增加到 16 个，仍有 4 个漏检。"],
+    ["miss_Mar13_0000271.jpg", 13, [6, 9], [6, 4], "漏检从 6 个降到 4 个。"],
+    ["miss_Mar4_0000128.jpg", 12, [4, 8], [6, 4], "漏检从 6 个降到 4 个。"],
+  ],
+  jev: [
+    ["jev_Mar30_0000070.jpg", 18, [9, 14], [9, 4], "人行横道阴影里挤在一起的那群人，不训的 JEV 漏了 4 个，重训后都找到了；左上角树下的人和右边缘的人也补上了。"],
+    ["jev_Mar4_0000338.jpg", 13, [7, 10], [5, 3], "对上的框从 7 个增加到 10 个，漏检从 5 个降到 3 个。"],
+  ],
+};
+const LR = { gain: ["Base", "LoRA"], miss: ["Base", "LoRA"], jev: ["LoRA, JEV not retrained", "LoRA-JEV, retrained"] };
+const dlg = document.getElementById("dlg"), dimg = document.getElementById("dlg-img");
+document.getElementById("dlg-close").onclick = () => dlg.close();
+dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+for (const [key, list] of Object.entries(IMGS)) {
+  const g = document.getElementById("g-" + key);
+  for (const [file, gt, tp, miss, cap] of list) {
+    const name = file.replace(/^(gain|miss|jev)_/, "");
+    const [lt, rt] = LR[key];
+    const fig = document.createElement("figure");
+    fig.innerHTML = `<div class="lr"><span>${lt}</span><span>${rt}</span></div>
+      <button type="button" aria-label="Enlarge ${name}"><img src="img/${file}" alt="${name}: ${lt} (left) vs ${rt} (right)" loading="lazy" width="1202" height="599"></button>
+      <figcaption><div class="stats"><span><b>${name}</b></span><span>GT <b>${gt}</b></span>
+      <span>matched @IoU0.5 <b>${tp[0]} → ${tp[1]}</b></span><span>missed <b>${miss[0]} → ${miss[1]}</b></span></div>
+      <div class="zh">${cap}</div></figcaption>`;
+    fig.querySelector("button").onclick = () => { dimg.src = "img/" + file; dimg.alt = name; dlg.showModal(); };
+    g.appendChild(fig);
+  }
+}
+</script>
+</body>
+</html>
