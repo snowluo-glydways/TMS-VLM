@@ -1,0 +1,13 @@
+{
+  "method": "baseline",
+  "frames": 194,
+  "stride": 15,
+  "concurrency": 1,
+  "max_side": 1920,
+  "wall_s": 2200.4,
+  "latency_mean_s": 11.293,
+  "latency_p50_s": 11.654,
+  "completion_tokens_mean": 306.6,
+  "decode_tok_per_s_mean": 27.1,
+  "pedestrians_mean": 6.73
+}

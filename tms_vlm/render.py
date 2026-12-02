@@ -13,10 +13,29 @@ from PIL import Image, ImageDraw, ImageFont
 
 TITLES = {"baseline": "Qwen3.8-27B | pedestrian detection",
           "mtp": "Qwen3.8-27B +MTP | pedestrian detection",
-          "jev": "Qwen3.8-27B (jev-style) +MTP | pedestrian detection"}
+          "jev": "Qwen3.8-27B (jev-style) +MTP | pedestrian detection",
+          # single-GPU base runs (plain vLLM, no MTP / JEV), see scripts/run_small.sh
+          "qwen3vl_2b": "Qwen3-VL-2B-Instruct | pedestrian detection",
+          "qwen3vl_8b": "Qwen3-VL-8B-Instruct | pedestrian detection",
+          "q27b_1gpu": "Qwen3.8-27B (1 GPU) | pedestrian detection"}
 GREEN, YELLOW, ORANGE = (0, 230, 0), (255, 220, 0), (255, 140, 0)
 FONT_CANDIDATES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]
+
+
+def iou(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0])); iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    return inter / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter + 1e-9)
+
+
+def dedup(dets, thr=0.9):
+    """Drop boxes that repeat an earlier box (IoU > thr): small models often loop and re-emit the same list."""
+    keep = []
+    for d in dets:
+        if all(iou(d["box"], k["box"]) <= thr for k in keep):
+            keep.append(d)
+    return keep
 
 
 def font(size):
@@ -104,6 +123,7 @@ def main():
     ap.add_argument("--video", default="data/camera_video.mp4")
     ap.add_argument("--results", default=None, help="dir with detections.jsonl (default results/<method>)")
     ap.add_argument("--width", type=int, default=1920, help="output width")
+    ap.add_argument("--dedup", action="store_true", help="drop repeated boxes (IoU > 0.9) before drawing")
     ap.add_argument("--frames", type=int, nargs="*", help="only export these frames as JPEGs")
     ap.add_argument("--vis", action="store_true",
                     help="export every processed frame as a JPEG to results/vis/<method>/ (full resolution)")
@@ -111,6 +131,9 @@ def main():
 
     rdir = Path(args.results or f"results/{args.method}")
     recs = {r["frame"]: r for r in map(json.loads, open(rdir / "detections.jsonl"))}
+    if args.dedup:
+        for r in recs.values():
+            r["detections"] = dedup(r["detections"])
     keys = sorted(recs)
     cap = cv2.VideoCapture(args.video)
     fps = cap.get(cv2.CAP_PROP_FPS)

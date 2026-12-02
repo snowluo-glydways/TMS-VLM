@@ -4,6 +4,7 @@
 > 20 representative frames (baseline / MTP / JEV side by side) + latency charts for all 194 frames.
 > **V2X public-dataset demo: https://snowluo-glydways.github.io/TMS-VLM/v2x/** (2x-upscaled runs, 200 images, accuracy vs ground truth + latency).
 > **LoRA fine-tuning demo: https://snowluo-glydways.github.io/TMS-VLM/lora/** (vehicle + pedestrian, before / after LoRA, MTP and JEV+MTP with and without JEV training).
+> **Small-model demo: https://snowluo-glydways.github.io/TMS-VLM/small/** (Qwen3-VL-2B / 8B base vs Qwen3.8-27B, same 194 frames, 1 GPU latency).
 > Demo frames in the repo: [`docs/frames/baseline/`](docs/frames/baseline/), [`docs/frames/mtp/`](docs/frames/mtp/), [`docs/frames/jev/`](docs/frames/jev/) (full-res 3840x2160) and `docs/thumbs/<method>/` (640x360); V2X annotated images: `docs/v2x/vis/<baseline|mtp|jev>_up2x/` (all 200 per run, 1664x1664).
 
 Pedestrian bounding-box detection on the TMS roadside camera log
@@ -79,6 +80,23 @@ Outputs: `results/vis/<method>/frame_XXXXXX.jpg` (full-res annotated images, one
 with all three methods side by side, per-frame latency for all 194 frames, and the latency breakdown.
 Rebuild with `.venv/bin/python scripts/make_demo.py` (picks the frames deterministically, copies them to
 `docs/frames/<method>/`, writes `docs/data.json`).
+
+## Small Qwen VLMs (Qwen3-VL-2B / 8B, base) on this video
+
+`scripts/run_small.sh` runs `Qwen/Qwen3-VL-2B-Instruct`, `Qwen/Qwen3-VL-8B-Instruct` and Qwen3.8-27B (reference)
+with plain vLLM on **one A100-80GB** (TP=1, bf16, no MTP / JEV / quantization), same 194 frames, prompt and
+1920-px input as the baseline above, concurrency 1. `scripts/make_small_demo.py` builds `docs/small/`.
+No ground truth for this video, so "agreement" = IoU>=0.5 box matching against the 27B output (after removing
+repeated boxes, IoU>0.9), not accuracy.
+
+| model (1 GPU) | latency mean (s) | p50 | p90 | output tokens/frame | tokens/s | peds/frame (raw) | frames at 2048-token limit | F1 vs 27B |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3-VL-2B | 2.82 | 1.45 | 8.44 | 656 | 224 | 7.26 (14.47) | 37 | 0.903 |
+| Qwen3-VL-8B | 3.89 | 3.87 | 3.89 | 316 | 81 | 7.01 (7.01) | 2 | 0.947 |
+| Qwen3.8-27B | 11.29 | 11.65 | 11.82 | 307 | 27 | 6.73 | 0 | — |
+
+The 2B model often repeats its box list under greedy decoding (65/194 frames, 37 until the token limit), which
+makes its mean latency ~2x its median. 8B is 2.9x faster than 27B on the same GPU with F1 0.95 against it.
 
 ## Public V2X dataset test
 
