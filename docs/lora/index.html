@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -96,6 +96,14 @@ dialog .close { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0
 footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px }
 footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all }
 @media (prefers-reduced-motion: no-preference) { .bar { transition: filter .15s } .bar:hover { filter: brightness(1.12) } }
+/* language switch: English by default */
+html:not([data-lang="zh"]) [data-l="zh"] { display: none !important }
+html[data-lang="zh"] [data-l="en"] { display: none !important }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+.lang { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface) }
+.lang button { font: 13px var(--f-text); padding: 5px 12px; border: 0; background: transparent; color: var(--muted); cursor: pointer }
+.lang button[aria-pressed="true"] { background: var(--lora); color: #fff }
+.lang button:focus-visible { outline: 2px solid var(--lora); outline-offset: -2px }
 </style>
 </head>
 <body>
@@ -103,8 +111,9 @@ footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all
 <div class="wrap">
 
 <header>
-  <div class="eyebrow">Qwen3.8-27B · LoRA · Constellation V2X · images upscaled 2x</div>
-  <h1>LoRA 微调前后对比：车辆 / 行人检测</h1>
+  <div class="topbar"><div class="eyebrow">Qwen3.8-27B · LoRA · Constellation V2X · images upscaled 2x</div>
+  <div class="lang" role="group" aria-label="Language"><button type="button" id="lang-en" aria-pressed="true">English</button><button type="button" id="lang-zh" aria-pressed="false">中文</button></div></div>
+  <h1><span data-l="en">Before / after LoRA fine-tuning: vehicle and pedestrian detection</span><span data-l="zh">LoRA 微调前后对比：车辆 / 行人检测</span></h1>
   <p class="zh muted">Same prompt, same 200 val images (disjoint from training), same vLLM server. LoRA weights merged into the base model, so serving cost is unchanged.</p>
   <div class="setup">
     <span class="chip">train: 3,200 imgs · 1 epoch · 200 steps</span>
@@ -155,8 +164,10 @@ footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all
     </table></div>
   </div>
   <div class="note zh">
-    <p>Base 只要框对上，分类就已经很准（98.1%），错误几乎都是把行人认成车辆（17 个）；微调后只剩 1 个。</p>
-    <p>更大的变化是能对上 GT 的框数从 899 增加到 1,444。主要收益在于找到物体、框得准，分类本身原本就不是瓶颈。</p>
+    <p data-l="en">When a box matches, the base model already labels it correctly 98.1% of the time; almost every error is a pedestrian called a vehicle (17). After fine-tuning only 1 is left.</p>
+    <p data-l="zh">Base 只要框对上，分类就已经很准（98.1%），错误几乎都是把行人认成车辆（17 个）；微调后只剩 1 个。</p>
+    <p data-l="en">The bigger change is how many boxes match the ground truth: 899 → 1,444. The gain is in finding objects and boxing them well; classification was not the bottleneck.</p>
+    <p data-l="zh">更大的变化是能对上 GT 的框数从 899 增加到 1,444。主要收益在于找到物体、框得准，分类本身原本就不是瓶颈。</p>
   </div>
 </section>
 
@@ -174,12 +185,16 @@ footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all
     </tbody>
   </table></div>
   <div class="note zh">
-    <p><b>车辆：</b>AP50 从 0.795 升到 0.931，AP75 从 0.305 升到 0.816，平均 IoU 从 0.756 升到 0.887，框的位置和大小明显更准。</p>
-    <p><b>行人：</b>IoU0.5 下 F1 从 0.243 升到 0.773，AP50 从 0.088 升到 0.607，但这部分提升要拆开看（见下）。</p>
+    <p data-l="en"><b>Vehicles:</b> AP50 0.795 → 0.931, AP75 0.305 → 0.816, mean IoU 0.756 → 0.887. Box position and size are clearly more accurate.</p>
+    <p data-l="zh"><b>车辆：</b>AP50 从 0.795 升到 0.931，AP75 从 0.305 升到 0.816，平均 IoU 从 0.756 升到 0.887，框的位置和大小明显更准。</p>
+    <p data-l="en"><b>Pedestrians:</b> at IoU 0.5, F1 0.243 → 0.773 and AP50 0.088 → 0.607, but this gain has two parts (see below).</p>
+    <p data-l="zh"><b>行人：</b>IoU0.5 下 F1 从 0.243 升到 0.773，AP50 从 0.088 升到 0.607，但这部分提升要拆开看（见下）。</p>
   </div>
   <div class="callout zh" style="margin-top:12px">
-    <p style="margin:0 0 6px"><b>行人 IoU0.5 的提升有很大一部分来自学会了数据集的画框习惯。</b> Constellation 把行人标成接近正方形的框，宽度约为人体的 2 倍。预测框宽度 / GT 宽度的中位数：Base 0.51，LoRA 0.98（高度两者都约为 1）。</p>
-    <p style="margin:0">排除画框习惯的影响，用对框宽不敏感的 IoU0.3 看：F1 从 0.673 升到 0.800，召回从 0.570 升到 0.762，小行人的漏检确实减少了。如果你们自己的标注是贴身框，IoU0.5 的提升幅度不能照搬，需要用自己的数据重新微调和评测。</p>
+    <p data-l="en" style="margin:0 0 6px"><b>A large part of the pedestrian IoU-0.5 gain comes from learning the dataset's box convention.</b> Constellation draws pedestrians as roughly square boxes, about 2× the person's width. Median predicted / GT width: Base 0.51, LoRA 0.98 (height ≈ 1 for both).</p>
+    <p data-l="zh" style="margin:0 0 6px"><b>行人 IoU0.5 的提升有很大一部分来自学会了数据集的画框习惯。</b> Constellation 把行人标成接近正方形的框，宽度约为人体的 2 倍。预测框宽度 / GT 宽度的中位数：Base 0.51，LoRA 0.98（高度两者都约为 1）。</p>
+    <p data-l="en" style="margin:0">Without the convention effect, at the width-insensitive IoU 0.3: F1 0.673 → 0.800 and recall 0.570 → 0.762, so missed small pedestrians really did go down. If your own labels use tight boxes, do not expect the same IoU-0.5 gain; fine-tune and evaluate on your own data.</p>
+    <p data-l="zh" style="margin:0">排除画框习惯的影响，用对框宽不敏感的 IoU0.3 看：F1 从 0.673 升到 0.800，召回从 0.570 升到 0.762，小行人的漏检确实减少了。如果你们自己的标注是贴身框，IoU0.5 的提升幅度不能照搬，需要用自己的数据重新微调和评测。</p>
   </div>
 </section>
 
@@ -192,7 +207,7 @@ footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all
       <tr class="lora"><td>LoRA</td><td></td><td>3.76</td><td>5.73</td><td>266</td></tr>
     </tbody>
   </table></div>
-  <div class="note zh"><p>4× A100、TP=4、普通 vLLM（未开 MTP），每次只处理一张图。延迟基本不变，多出的 0.15 s 是因为找到的框更多，平均每张多输出约 14 个 token。</p></div>
+  <div class="note zh"><p data-l="en">4× A100, TP=4, plain vLLM (no MTP), one image in flight. Latency is almost unchanged; the extra 0.15 s comes from finding more boxes (about 14 more output tokens per image).</p>  <p data-l="zh">4× A100、TP=4、普通 vLLM（未开 MTP），每次只处理一张图。延迟基本不变，多出的 0.15 s 是因为找到的框更多，平均每张多输出约 14 个 token。</p></div>
 </section>
 
 <section>
@@ -210,9 +225,12 @@ footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all
     </tbody>
   </table></div>
   <div class="note zh">
-    <p><b>MTP 不用重训。</b>准确率与普通解码一致，差异在 ±0.005 以内，来自数值误差；延迟从 3.76 s 降到 1.99 s（1.89×）。LoRA 后 MTP 接受率从 89.5% 降到 82.2%，速度大约少了 5%。为这 5% 单独训练 MTP 头不划算。</p>
-    <p><b>JEV + MTP 不重训也能用，但有代价。</b>延迟最低（1.61 s，2.34×），验证分数让排序更好（mAP50 0.769 → 0.796，mAP50:95 0.514 → 0.542），精度更高（0.813 → 0.872），分类准确度仍为 99.9%。代价是召回下降：行人 0.736 → 0.686，车辆 0.941 → 0.924，因为 LoRA 没学过"只输出框"的格式，少输出了约 12% 的框。</p>
-    <p><b>如果要用 JEV：</b>建议把"只输出框"和三选一验证问答加进训练数据重训（约 1 小时），预计可以把召回补回来，同时保留 2.3× 的速度。</p>
+    <p data-l="en"><b>MTP needs no retraining.</b> Accuracy matches plain decoding (differences within ±0.005, numerical noise); latency 3.76 s → 1.99 s (1.89×). After LoRA the MTP acceptance rate drops from 89.5% to 82.2%, costing about 5% of the speed. Training the MTP head for that 5% is not worth it.</p>
+    <p data-l="zh"><b>MTP 不用重训。</b>准确率与普通解码一致，差异在 ±0.005 以内，来自数值误差；延迟从 3.76 s 降到 1.99 s（1.89×）。LoRA 后 MTP 接受率从 89.5% 降到 82.2%，速度大约少了 5%。为这 5% 单独训练 MTP 头不划算。</p>
+    <p data-l="en"><b>JEV + MTP works without retraining, at a cost.</b> Lowest latency (1.61 s, 2.34×); the verify scores rank boxes better (mAP50 0.769 → 0.796, mAP50:95 0.514 → 0.542), precision is higher (0.813 → 0.872) and classification accuracy stays at 99.9%. But recall drops: pedestrians 0.736 → 0.686, vehicles 0.941 → 0.924. The LoRA never saw the box-only format and outputs about 12% fewer boxes.</p>
+    <p data-l="zh"><b>JEV + MTP 不重训也能用，但有代价。</b>延迟最低（1.61 s，2.34×），验证分数让排序更好（mAP50 0.769 → 0.796，mAP50:95 0.514 → 0.542），精度更高（0.813 → 0.872），分类准确度仍为 99.9%。代价是召回下降：行人 0.736 → 0.686，车辆 0.941 → 0.924，因为 LoRA 没学过"只输出框"的格式，少输出了约 12% 的框。</p>
+    <p data-l="en"><b>To use JEV:</b> add box-only answers and the 3-way region check to the training data and retrain (~1 hour). This should recover recall while keeping the ~2.3× speed-up (result in 3c).</p>
+    <p data-l="zh"><b>如果要用 JEV：</b>建议把"只输出框"和三选一验证问答加进训练数据重训（约 1 小时），预计可以把召回补回来，同时保留 2.3× 的速度。</p>
   </div>
 </section>
 
@@ -229,10 +247,14 @@ footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all
     </tbody>
   </table></div>
   <div class="note zh">
-    <p><b>重训把召回补回来了。</b>行人召回从 0.686 回到 0.747，比原来 LoRA 普通解码的 0.736 还高，精度保持在 0.867。200 张图里，69 张重训后对上的框更多，14 张更少。</p>
-    <p><b>指标是所有版本里最好的：</b>mAP50 0.827，mAP50:95 0.565，行人 AP50 0.717，车辆 AP75 0.847。延迟 1.71 s，比原 LoRA 普通解码快 2.20×，比不训的 JEV 慢 0.1 s，因为找到的框更多，输出 token 和验证请求也更多。</p>
-    <p><b>同一个模型的 JSON 格式也没变差。</b>反而更好：mF1@0.5 从 0.868 升到 0.885，MTP 接受率 82.9%，和原 LoRA 的 82.2% 相当。部署时一个模型可以同时用两种解码方式。</p>
-    <p><b>局限：</b>重训后验证分数全部高于 0.5，"none" 从来没赢过，所以按分数过滤不会删掉任何框。分数只在排序（AP）上起作用。训练用的负样本是随机背景框，太容易；想让验证步骤真正过滤误检，需要拿模型自己的误检框做难负样本。</p>
+    <p data-l="en"><b>Retraining recovers recall.</b> Pedestrian recall 0.686 → 0.747, higher than the original LoRA with plain decoding (0.736), with precision kept at 0.867. Of the 200 images, 69 have more matched boxes after retraining and 14 have fewer.</p>
+    <p data-l="zh"><b>重训把召回补回来了。</b>行人召回从 0.686 回到 0.747，比原来 LoRA 普通解码的 0.736 还高，精度保持在 0.867。200 张图里，69 张重训后对上的框更多，14 张更少。</p>
+    <p data-l="en"><b>Best metrics of all runs:</b> mAP50 0.827, mAP50:95 0.565, pedestrian AP50 0.717, vehicle AP75 0.847. Latency 1.71 s, 2.20× faster than the original LoRA with plain decoding and 0.1 s slower than JEV without retraining, because it finds more boxes (more output tokens and more verify requests).</p>
+    <p data-l="zh"><b>指标是所有版本里最好的：</b>mAP50 0.827，mAP50:95 0.565，行人 AP50 0.717，车辆 AP75 0.847。延迟 1.71 s，比原 LoRA 普通解码快 2.20×，比不训的 JEV 慢 0.1 s，因为找到的框更多，输出 token 和验证请求也更多。</p>
+    <p data-l="en"><b>JSON output of the same model did not get worse.</b> It improved: mF1@0.5 0.868 → 0.885, MTP acceptance 82.9% (vs 82.2% for the original LoRA). One deployed model can serve both decodings.</p>
+    <p data-l="zh"><b>同一个模型的 JSON 格式也没变差。</b>反而更好：mF1@0.5 从 0.868 升到 0.885，MTP 接受率 82.9%，和原 LoRA 的 82.2% 相当。部署时一个模型可以同时用两种解码方式。</p>
+    <p data-l="en"><b>Limitation:</b> after retraining every verify score is above 0.5 and "none" never wins, so score filtering removes no boxes; the score only helps ranking (AP). Training negatives were random background boxes, which are too easy. For the check to actually filter false positives, train with hard negatives taken from the model's own false detections.</p>
+    <p data-l="zh"><b>局限：</b>重训后验证分数全部高于 0.5，"none" 从来没赢过，所以按分数过滤不会删掉任何框。分数只在排序（AP）上起作用。训练用的负样本是随机背景框，太容易；想让验证步骤真正过滤误检，需要拿模型自己的误检框做难负样本。</p>
   </div>
 </section>
 
@@ -246,8 +268,10 @@ footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all
     </tbody>
   </table></div>
   <div class="note zh">
-    <p>漏检数几乎减半（494 → 266）。LoRA 剩下的漏检主要有四类：</p>
-    <p>① 人行横道上挤在一起、互相遮挡的一群人；② 被图片边缘截断的车和人（224 个漏检行人中有 70 个在边缘）；③ 阴影里、路灯杆旁的小目标（漏检行人宽度中位数 29 px，全体行人是 33 px，按 832 px 原图计）；④ 少数 GT 框在图上几乎看不到人，可能是标注噪声。</p>
+    <p data-l="en">Missed objects almost halved (494 → 266). What the LoRA still misses falls into four groups:</p>
+    <p data-l="zh">漏检数几乎减半（494 → 266）。LoRA 剩下的漏检主要有四类：</p>
+    <p data-l="en">① crowds on crosswalks that overlap each other; ② vehicles and people cut off by the image border (70 of the 224 missed pedestrians); ③ small targets in shadow or next to poles (missed pedestrians have a median width of 29 px vs 33 px for all pedestrians, on the 832 px image); ④ a few GT boxes with no visible person, possibly label noise.</p>
+    <p data-l="zh">① 人行横道上挤在一起、互相遮挡的一群人；② 被图片边缘截断的车和人（224 个漏检行人中有 70 个在边缘）；③ 阴影里、路灯杆旁的小目标（漏检行人宽度中位数 29 px，全体行人是 33 px，按 832 px 原图计）；④ 少数 GT 框在图上几乎看不到人，可能是标注噪声。</p>
   </div>
 </section>
 
@@ -269,7 +293,8 @@ footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all
 </section>
 
 <footer>
-  <p>AP 用的置信分：每个框对应输出 token 的平均概率，前后两个模型规则相同。P / R / F1 和分类准确度不依赖这个分数。数据集：Constellation（CC BY-NC-SA 3.0），pre-transformation 视角，官方 train / val 划分。</p>
+  <p data-l="en">AP needs a score per box: for plain / MTP decoding, the mean probability of the box's output tokens; for JEV, the probability from the verify question. The same rule is used for every model. P / R / F1 and classification accuracy do not depend on the score. Dataset: Constellation (CC BY-NC-SA 3.0), pre-transformation view, official train / val split.</p>
+  <p data-l="zh">AP 需要每个框的置信分：普通解码 / MTP 用该框输出 token 的平均概率，JEV 用验证问题给出的概率；所有模型用同一规则。P / R / F1 和分类准确度不依赖这个分数。数据集：Constellation（CC BY-NC-SA 3.0），pre-transformation 视角，官方 train / val 划分。</p>
   <p>Code &amp; full metrics: <a href="https://github.com/snowluo-glydways/TMS-VLM/tree/main/v2x_pubilc_test/lora"><code>v2x_pubilc_test/lora/</code></a> (results/comparison.md). Other demos: <a href="../">TMS camera</a> · <a href="../v2x/">V2X zero-shot</a></p>
 </footer>
 </div>
@@ -277,6 +302,18 @@ footer code { font-family: var(--f-mono); font-size: 12px; word-break: break-all
 <dialog id="dlg"><button class="close" id="dlg-close" type="button">Close</button><img id="dlg-img" alt=""></dialog>
 
 <script>
+function setLang(l) {
+  document.documentElement.dataset.lang = l;
+  document.documentElement.lang = l === "zh" ? "zh" : "en";
+  document.getElementById("lang-en").setAttribute("aria-pressed", l !== "zh");
+  document.getElementById("lang-zh").setAttribute("aria-pressed", l === "zh");
+  try { localStorage.setItem("lang", l); } catch (e) {}
+}
+document.getElementById("lang-en").onclick = () => setLang("en");
+document.getElementById("lang-zh").onclick = () => setLang("zh");
+let lang0 = location.hash === "#zh" ? "zh" : "en";
+if (location.hash !== "#zh") { try { lang0 = localStorage.getItem("lang") || "en"; } catch (e) {} }
+setLang(lang0);
 const METRICS = [
   ["mAP50", "2 classes", 0.442, 0.769],
   ["mAP50:95", "2 classes", 0.198, 0.514],
@@ -312,21 +349,21 @@ for (const [name, sub, b, l] of METRICS) {
 
 const IMGS = {
   gain: [
-    ["gain_Mar30_0000139.jpg", 21, [5, 17], [7, 2], "Base 的行人框是贴身的细长条，位置对但 IoU 不到 0.5；LoRA 改成和 GT 一样的近方形框。右上角人行道和画面最下方的人，Base 漏检，LoRA 找到了。"],
-    ["gain_Mar30_0000019.jpg", 21, [6, 18], [5, 3], "同一路口的另一帧，行人很多。IoU0.5 下对上的框从 6 个增加到 18 个，主要来自行人框形状的改变。"],
-    ["gain_Mar4_0000191.jpg", 16, [3, 14], [1, 2], "Base 的大巴框只框住车身中间一段，LoRA 把整辆车框进去了。右下角一组人和最右边推车的人，LoRA 的框与 GT 几乎重合。"],
+    ["gain_Mar30_0000139.jpg", 21, [5, 17], [7, 2], {en: "Base draws tight, narrow pedestrian boxes: right place, but IoU below 0.5. LoRA draws near-square boxes like the GT. People on the top-right sidewalk and at the bottom edge are missed by Base and found by LoRA.", zh: "Base 的行人框是贴身的细长条，位置对但 IoU 不到 0.5；LoRA 改成和 GT 一样的近方形框。右上角人行道和画面最下方的人，Base 漏检，LoRA 找到了。"}],
+    ["gain_Mar30_0000019.jpg", 21, [6, 18], [5, 3], {en: "Another frame of the same intersection, with many pedestrians. Matched boxes at IoU 0.5 go from 6 to 18, mostly from the change in pedestrian box shape.", zh: "同一路口的另一帧，行人很多。IoU0.5 下对上的框从 6 个增加到 18 个，主要来自行人框形状的改变。"}],
+    ["gain_Mar4_0000191.jpg", 16, [3, 14], [1, 2], {en: "Base boxes only the middle of the bus; LoRA boxes the whole vehicle. The group at the bottom right and the person pushing a cart at the far right almost coincide with the GT.", zh: "Base 的大巴框只框住车身中间一段，LoRA 把整辆车框进去了。右下角一组人和最右边推车的人，LoRA 的框与 GT 几乎重合。"}],
   ],
   miss: [
-    ["miss_Mar30_0000070.jpg", 18, [3, 10], [12, 8], "LoRA 剩下的漏检：人行横道阴影里挤在一起的一群人、右边被截断的人、左上角树荫里的人；底部被截断的卡车画了框，但 IoU 不到 0.3。"],
-    ["miss_Mar4_0000338.jpg", 13, [2, 8], [9, 5], "左边被截断的出租车、横道上的深色行人、右下角两辆在画面边缘重叠的车（LoRA 合成了一个框）。右上角红框处几乎看不到人，可能是标注噪声。"],
-    ["miss_Mar3_0000079.jpg", 16, [6, 12], [8, 4], "左上角路灯杆旁的人、左边缘被截断的车、右边缘的人；底部中间的红框处几乎看不到物体。"],
-    ["miss_Mar29_0000037.jpg", 20, [7, 16], [7, 4], "目标多的场景：IoU0.5 下对上的框从 7 个增加到 16 个，仍有 4 个漏检。"],
-    ["miss_Mar13_0000271.jpg", 13, [6, 9], [6, 4], "漏检从 6 个降到 4 个。"],
-    ["miss_Mar4_0000128.jpg", 12, [4, 8], [6, 4], "漏检从 6 个降到 4 个。"],
+    ["miss_Mar30_0000070.jpg", 18, [3, 10], [12, 8], {en: "What LoRA still misses: a crowd crossing in shadow, a person cut off at the right edge, a person under the trees at the top left. The truck cut off at the bottom gets a box, but with IoU below 0.3.", zh: "LoRA 剩下的漏检：人行横道阴影里挤在一起的一群人、右边被截断的人、左上角树荫里的人；底部被截断的卡车画了框，但 IoU 不到 0.3。"}],
+    ["miss_Mar4_0000338.jpg", 13, [2, 8], [9, 5], {en: "A taxi cut off at the left edge, a dark-clothed pedestrian on the crosswalk, and two overlapping vehicles at the bottom-right edge (LoRA merges them into one box). The red box at the top right shows almost no visible person, possibly label noise.", zh: "左边被截断的出租车、横道上的深色行人、右下角两辆在画面边缘重叠的车（LoRA 合成了一个框）。右上角红框处几乎看不到人，可能是标注噪声。"}],
+    ["miss_Mar3_0000079.jpg", 16, [6, 12], [8, 4], {en: "A person next to a pole at the top left, cars cut off at the left edge, a person at the right edge. The red box at the bottom center shows almost nothing visible.", zh: "左上角路灯杆旁的人、左边缘被截断的车、右边缘的人；底部中间的红框处几乎看不到物体。"}],
+    ["miss_Mar29_0000037.jpg", 20, [7, 16], [7, 4], {en: "A busy scene: matched boxes at IoU 0.5 go from 7 to 16; 4 objects are still missed.", zh: "目标多的场景：IoU0.5 下对上的框从 7 个增加到 16 个，仍有 4 个漏检。"}],
+    ["miss_Mar13_0000271.jpg", 13, [6, 9], [6, 4], {en: "Missed objects go from 6 to 4.", zh: "漏检从 6 个降到 4 个。"}],
+    ["miss_Mar4_0000128.jpg", 12, [4, 8], [6, 4], {en: "Missed objects go from 6 to 4.", zh: "漏检从 6 个降到 4 个。"}],
   ],
   jev: [
-    ["jev_Mar30_0000070.jpg", 18, [9, 14], [9, 4], "人行横道阴影里挤在一起的那群人，不训的 JEV 漏了 4 个，重训后都找到了；左上角树下的人和右边缘的人也补上了。"],
-    ["jev_Mar4_0000338.jpg", 13, [7, 10], [5, 3], "对上的框从 7 个增加到 10 个，漏检从 5 个降到 3 个。"],
+    ["jev_Mar30_0000070.jpg", 18, [9, 14], [9, 4], {en: "The crowd crossing in shadow: JEV without retraining misses 4 of them, the retrained model finds all of them. The person under the trees at the top left and the person at the right edge are also found.", zh: "人行横道阴影里挤在一起的那群人，不训的 JEV 漏了 4 个，重训后都找到了；左上角树下的人和右边缘的人也补上了。"}],
+    ["jev_Mar4_0000338.jpg", 13, [7, 10], [5, 3], {en: "Matched boxes go from 7 to 10; missed objects go from 5 to 3.", zh: "对上的框从 7 个增加到 10 个，漏检从 5 个降到 3 个。"}],
   ],
 };
 const LR = { gain: ["Base", "LoRA"], miss: ["Base", "LoRA"], jev: ["LoRA, JEV not retrained", "LoRA-JEV, retrained"] };
@@ -343,7 +380,7 @@ for (const [key, list] of Object.entries(IMGS)) {
       <button type="button" aria-label="Enlarge ${name}"><img src="img/${file}" alt="${name}: ${lt} (left) vs ${rt} (right)" loading="lazy" width="1202" height="599"></button>
       <figcaption><div class="stats"><span><b>${name}</b></span><span>GT <b>${gt}</b></span>
       <span>matched @IoU0.5 <b>${tp[0]} → ${tp[1]}</b></span><span>missed <b>${miss[0]} → ${miss[1]}</b></span></div>
-      <div class="zh">${cap}</div></figcaption>`;
+      <div class="zh"><span data-l="en">${cap.en}</span><span data-l="zh">${cap.zh}</span></div></figcaption>`;
     fig.querySelector("button").onclick = () => { dimg.src = "img/" + file; dimg.alt = name; dlg.showModal(); };
     g.appendChild(fig);
   }
